@@ -7,6 +7,7 @@ import { toast, announceBadges } from './lib/components.js';
 import * as llm from './lib/llm.js';
 import { openConnect } from './lib/connect.js';
 import { openTerminalModal } from './lib/terminal.js';
+import { renderDashboard } from './lib/dashboard.js';
 import { MODULES, GROUPS } from './modules/index.js';
 
 const sidebar = document.getElementById('sidebar');
@@ -19,11 +20,17 @@ let current = null;
 function renderSidebar() {
   clear(sidebar);
   sidebar.append(
-    h('div', { class: 'brand' },
+    h('button', {
+      class: 'brand', style: { background: 'none', border: 0, cursor: 'pointer', width: '100%', textAlign: 'left' },
+      onclick: () => { location.hash = '#/'; },
+      title: 'Ir al inicio',
+    },
       h('div', { class: 'logo' }, 'λ'),
       h('div', {},
         h('h1', {}, 'LLM Lab'),
         h('small', {}, 'aprende LLMs tocándolos'))),
+    h('button', { class: `nav-item ${current === null ? 'active' : ''}`, onclick: () => { location.hash = '#/'; } },
+      h('span', { class: 'dot' }, '⌂'), h('span', { style: { flex: '1' } }, 'Inicio / Dashboard')),
     modeSwitch(),
   );
 
@@ -74,11 +81,11 @@ function renderTopbar() {
 
   topbar.append(
     h('nav', { class: 'crumbs', 'aria-label': 'breadcrumb' },
-      h('span', {}, 'LLM Lab'),
-      h('span', { class: 'sep' }, '›'),
-      h('span', {}, m ? `Módulo ${m.n}` : ''),
-      h('span', { class: 'sep' }, '›'),
-      h('span', { class: 'here' }, m ? m.title : '')),
+      h('button', { style: { background: 'none', border: 0, color: 'var(--muted)', cursor: 'pointer', font: 'inherit', padding: 0 }, onclick: () => { location.hash = '#/'; } }, 'LLM Lab'),
+      m && h('span', { class: 'sep' }, '›'),
+      m && h('span', {}, `Módulo ${m.n}`),
+      m && h('span', { class: 'sep' }, '›'),
+      h('span', { class: 'here' }, m ? m.title : 'Dashboard')),
     h('div', { class: 'global-progress' },
       h('button', {
         class: 'term-btn', title: 'Abrir terminal para probar el modelo (CLI)',
@@ -101,7 +108,20 @@ function renderTopbar() {
 /* ---------- Router ---------- */
 function route() {
   const match = location.hash.match(/#\/m\/(\d+)/);
-  let n = match ? parseInt(match[1], 10) : 0;
+
+  if (!match) {
+    // Portada / dashboard
+    current = null;
+    clear(view);
+    renderDashboard(view);
+    renderSidebar();
+    renderTopbar();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    view.focus({ preventScroll: true });
+    return;
+  }
+
+  let n = parseInt(match[1], 10);
   if (isNaN(n) || n < 0 || n >= MODULES.length) n = 0;
   current = n;
 

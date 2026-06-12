@@ -154,15 +154,14 @@ body::before {
 /* ---------- Vista principal ---------- */
 #view { padding: 30px 34px 80px; max-width: 1060px; width: 100%; margin: 0 auto; outline: none; }
 
-.module-hero { margin-bottom: 26px; }
+.module-hero { margin-bottom: 30px; }
 .module-hero .kicker {
-  display: inline-flex; align-items: center; gap: 8px;
-  font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--accent); background: var(--accent-soft);
-  padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--faint); background: none; padding: 0; margin-bottom: 10px;
 }
-.module-hero h2 { font-size: 46px; margin: 0 0 10px; letter-spacing: -.5px; line-height: 1.05; font-family: var(--display); font-weight: 400; }
-.module-hero p.lede { color: var(--muted); font-size: 15.5px; max-width: 70ch; margin: 0; }
+.module-hero h2 { font-size: 52px; margin: 0 0 12px; letter-spacing: -.5px; line-height: 1.02; font-family: var(--display); font-weight: 400; }
+.module-hero p.lede { color: var(--muted); font-size: 16px; max-width: 70ch; margin: 0; font-style: italic; }
 
 /* ---------- Paneles / secciones ---------- */
 .panel {
@@ -174,13 +173,14 @@ body::before {
   box-shadow: var(--shadow);
 }
 .panel > h3 {
-  margin: 0 0 6px; font-size: 17px; display: flex; align-items: center; gap: 10px;
+  margin: 0 0 4px; font-size: 24px; font-weight: 600; letter-spacing: -.01em;
+  display: flex; align-items: baseline; gap: 10px;
 }
 .panel > h3 .ico {
-  width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
-  font-size: 14px; background: var(--accent-soft); color: var(--accent); flex: 0 0 28px;
+  width: auto; height: auto; border-radius: 0; display: inline; background: none;
+  font-size: 20px; color: inherit; flex: 0 0 auto;
 }
-.panel .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+.panel .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; font-style: italic; }
 .panel p { font-size: 14px; color: #d4d4d8; }
 
 /* ---------- Doble capa: intuición / formalismo ---------- */
@@ -588,6 +588,59 @@ details.tech .tech-body { padding: 0 16px 14px; font-size: 13px; color: #c4c4c8;
 .term-dot-r, .term-dot-y, .term-dot-g { width: 11px; height: 11px; border-radius: 50%; display: inline-block; margin-right: 6px; }
 .term-dot-r { background: #ff5f57; } .term-dot-y { background: #febc2e; } .term-dot-g { background: #28c840; }
 .term-modal-card .term-repl { border: 0; border-radius: 0; }
+
+/* ---------- Telemetría real del modelo ---------- */
+.model-info { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.mi-chip { border: 1px solid var(--line-soft); border-radius: 9px; background: var(--bg2); padding: 8px 12px; min-width: 84px; }
+.mi-chip b { display: block; font-family: var(--mono); font-size: 16px; color: var(--accent); }
+.mi-chip small { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; }
+.mi-empty, .mi-load { font-size: 12.5px; color: var(--faint); }
+
+/* ---------- Dashboard (catálogo de cursos) ---------- */
+.dash { padding: 8px 0 60px; }
+.dash-hero { text-align: center; padding: 30px 0 36px; border-bottom: 1px solid var(--line-soft); margin-bottom: 30px; }
+.dash-hero .eyebrow { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
+.dash-hero h1 { font-family: var(--display); font-weight: 400; font-size: 64px; line-height: 1.02; margin: 12px 0 14px; letter-spacing: -1px; }
+.dash-hero p { color: var(--muted); font-size: 17px; max-width: 60ch; margin: 0 auto 22px; font-style: italic; }
+.dash-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.dash-progress { max-width: 520px; margin: 24px auto 0; }
+.dash-progress .gp-track { width: 100%; height: 8px; }
+.dash-progress .pl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+.dash-group { margin: 30px 0 8px; font-family: var(--display); font-size: 26px; font-weight: 400; color: var(--text); }
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.course-card {
+  text-align: left; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--panel);
+  padding: 18px 18px 16px; cursor: pointer; transition: transform .15s, border-color .15s, background .15s;
+  display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; color: var(--text);
+}
+.course-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--cc, var(--accent)); opacity: .8; }
+.course-card:hover { transform: translateY(-3px); border-color: var(--cc, var(--accent)); background: var(--panel-2); }
+.course-card.locked { opacity: .5; }
+.course-card .cc-top { display: flex; align-items: center; justify-content: space-between; }
+.course-card .cc-num { font-family: var(--mono); font-size: 12px; color: var(--faint); }
+.course-card .cc-ico { font-size: 26px; }
+.course-card h3 { margin: 2px 0; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.course-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; flex: 1; }
+.course-card .cc-foot { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--faint); margin-top: 6px; }
+.course-card .cc-status.done { color: var(--good); }
+
+/* ---------- Rúbricas de talleres ---------- */
+.rubric { border: 1px solid var(--line-soft); border-radius: 12px; background: var(--bg2); padding: 4px 6px; margin: 8px 0; }
+.rubric-row { display: flex; align-items: flex-start; gap: 11px; padding: 11px 12px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+.rubric-row:last-child { border-bottom: 0; }
+.rubric-row:hover { background: var(--panel); }
+.rubric-check { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 13px; color: transparent; transition: all .15s; margin-top: 1px; }
+.rubric-row.done .rubric-check { background: var(--good); border-color: var(--good); color: #000; }
+.rubric-text { font-size: 13.5px; color: #d4d4d8; }
+.rubric-row.done .rubric-text { color: var(--muted); text-decoration: line-through; }
+.rubric-meta { font-size: 12px; color: var(--faint); margin-left: auto; flex: 0 0 auto; white-space: nowrap; }
+.rubric-progress { font-size: 12.5px; color: var(--muted); margin: 6px 2px; font-family: var(--mono); }
+.workshop { border: 1px solid var(--line-soft); border-left: 3px solid var(--accent); border-radius: 12px; background: var(--panel); padding: 18px 20px; margin: 16px 0; }
+.workshop h4 { margin: 0 0 4px; font-size: 18px; }
+.workshop .w-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+.w-pill { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--muted); }
+.w-pill.lvl { color: var(--accent); border-color: var(--accent); }
 
 /* foco visible para accesibilidad */
 button:focus-visible, input:focus-visible, [tabindex]:focus-visible {

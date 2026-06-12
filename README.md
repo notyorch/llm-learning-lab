@@ -91,6 +91,9 @@ Proveedor **OpenAI-compatible** → URL base (p. ej. `http://localhost:1234/v1` 
 | 12 | Límites y fallos | Mini-lab de 7 modos de fallo + demo "lost in the middle" + injection defensivo |
 | 13 | Producción | Anatomía de un sistema LLM + calculadora de latencia/costo + casos de uso |
 | 14 | Evaluación | Examen aplicado de 12 problemas → diagnóstico por áreas → roadmap personalizado |
+| 15 | Talleres | 6 talleres (RAG local, prompts A/B, agentes, evals, clasificador, guardrails) con rúbricas marcables y persistentes |
+
+Hay además un **dashboard de inicio** (portada tipo catálogo) para entrar a cada módulo como si fuera una página independiente, una **terminal CLI** para probar el modelo conectado, y **telemetría real** del modelo (tokens de entrada/salida, tok/s, capas/bloques, dimensión de embedding y contexto vía la API de Ollama).
 
 Cada módulo sigue el mismo marco pedagógico: **explicación dual (intuición / formalismo) → visual interactivo → controles → mini experimento → insight clave → mini quiz → caso real → recap → checkpoint**.
 

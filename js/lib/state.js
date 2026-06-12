@@ -7,6 +7,7 @@ const defaults = () => ({
   mode: 'guiada',           // 'guiada' | 'explorar'
   modules: {},              // id -> { visited, completed, quiz: {score,total}, exam? }
   badges: [],               // ids de badges ganados
+  checks: {},               // id de criterio de rúbrica -> bool
 });
 
 let data = load();
@@ -61,6 +62,11 @@ export function completedCount() {
 
 export function getMode() { return data.mode; }
 export function setMode(m) { data.mode = m; save(); }
+
+/* ----- Rúbricas de talleres (checklist persistente) ----- */
+export function getCheck(id) { return !!data.checks?.[id]; }
+export function setCheck(id, v) { data.checks = data.checks || {}; data.checks[id] = !!v; save(); }
+export function countChecks(ids) { return ids.filter(id => getCheck(id)).length; }
 
 /* ----- Badges ----- */
 export const BADGES = [

@@ -122,38 +122,105 @@ function hint(provider, e) {
 /* ---------------- Chat unificado (streaming) ----------------
    Devuelve el texto completo; va emitiendo tokens por onToken.
    onProgress se usa solo en webllm para el % de descarga del modelo. */
-export async function chat({ messages, temperature = 0.7, top_p = 0.95, max_tokens = 512, signal, onToken, onProgress }) {
+export async function chat({ messages, temperature = 0.7, top_p = 0.95, max_tokens = 512, signal, onToken, onProgress, onStats }) {
+  const t0 = performance.now();
   switch (cfg.provider) {
-    case 'ollama': return chatOllama({ messages, temperature, top_p, max_tokens, signal, onToken });
-    case 'openai': return chatOpenAI({ messages, temperature, top_p, max_tokens, signal, onToken });
-    case 'webllm': return chatWebLLM({ messages, temperature, top_p, max_tokens, onToken, onProgress });
+    case 'ollama': return chatOllama({ messages, temperature, top_p, max_tokens, signal, onToken, onStats, t0 });
+    case 'openai': return chatOpenAI({ messages, temperature, top_p, max_tokens, signal, onToken, onStats, t0 });
+    case 'webllm': return chatWebLLM({ messages, temperature, top_p, max_tokens, onToken, onProgress, onStats, t0 });
     default: throw new Error('No hay un modelo real conectado (modo simulación).');
   }
 }
 
-async function chatOllama({ messages, temperature, top_p, max_tokens, signal, onToken }) {
+async function chatOllama({ messages, temperature, top_p, max_tokens, signal, onToken, onStats, t0 }) {
   if (!cfg.model) throw new Error('Elige un modelo de Ollama primero.');
   const res = await fetch(trim(cfg.ollamaUrl) + '/api/chat', {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: cfg.model, messages, stream: true, options: { temperature, top_p, num_predict: max_tokens } }),
   });
   if (!res.ok) throw new Error(`Ollama ${res.status}: ${(await res.text()).slice(0, 160)}`);
-  return readLines(res, line => {
+  let stats = null;
+  const full = await readLines(res, line => {
     const j = JSON.parse(line);
+    if (j.done) {
+      stats = {
+        model: j.model,
+        promptTokens: j.prompt_eval_count ?? null,
+        responseTokens: j.eval_count ?? null,
+        wallMs: Math.round((performance.now() - t0)),
+        tokPerSec: j.eval_count && j.eval_duration ? +(j.eval_count / (j.eval_duration / 1e9)).toFixed(1) : null,
+        loadMs: j.load_duration ? Math.round(j.load_duration / 1e6) : null,
+      };
+    }
     return j.message?.content || '';
   }, onToken);
+  if (stats) onStats?.(stats);
+  return full;
 }
 
-async function chatOpenAI({ messages, temperature, top_p, max_tokens, signal, onToken }) {
+async function chatOpenAI({ messages, temperature, top_p, max_tokens, signal, onToken, onStats, t0 }) {
   if (!cfg.model) throw new Error('Elige/escribe un modelo primero.');
   const res = await fetch(trim(cfg.openaiUrl) + '/chat/completions', {
     method: 'POST', signal,
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ model: cfg.model, messages, temperature, top_p, max_tokens, stream: true }),
+    body: JSON.stringify({ model: cfg.model, messages, temperature, top_p, max_tokens, stream: true, stream_options: { include_usage: true } }),
   });
   if (!res.ok) throw new Error(`API ${res.status}: ${(await res.text()).slice(0, 160)}`);
-  return readSSE(res, onToken);
+  let usage = null;
+  const full = await readSSE(res, onToken, u => { usage = u; });
+  if (usage && onStats) {
+    const wallMs = Math.round(performance.now() - t0);
+    onStats({
+      model: cfg.model,
+      promptTokens: usage.prompt_tokens ?? null,
+      responseTokens: usage.completion_tokens ?? null,
+      wallMs,
+      tokPerSec: usage.completion_tokens ? +(usage.completion_tokens / (wallMs / 1000)).toFixed(1) : null,
+      loadMs: null,
+    });
+  }
+  return full;
 }
+
+/* Info real del modelo (Ollama): parámetros, capas/bloques, contexto, dimensión de embedding. */
+export async function modelInfo() {
+  if (cfg.provider !== 'ollama' || !cfg.model) return null;
+  try {
+    const r = await fetch(trim(cfg.ollamaUrl) + '/api/show', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: cfg.model }),
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const mi = j.model_info || {};
+    const arch = mi['general.architecture'] || j.details?.family || '';
+    const pick = suffix => { const k = Object.keys(mi).find(k => k.endsWith(suffix)); return k ? mi[k] : null; };
+    return {
+      model: cfg.model,
+      family: j.details?.family || arch,
+      paramSize: j.details?.parameter_size || (pick('.parameter_count') ? humanCount(pick('.parameter_count')) : null),
+      quant: j.details?.quantization_level || null,
+      layers: pick('.block_count'),
+      context: pick('.context_length'),
+      embeddingDim: pick('.embedding_length'),
+    };
+  } catch (_) { return null; }
+}
+
+/* Embedding real de un texto (Ollama). Devuelve {dim, vector}. */
+export async function embed(text) {
+  if (cfg.provider !== 'ollama' || !cfg.model) throw new Error('Embeddings reales requieren Ollama conectado.');
+  const r = await fetch(trim(cfg.ollamaUrl) + '/api/embeddings', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: cfg.model, prompt: text }),
+  });
+  if (!r.ok) throw new Error(`Ollama embeddings ${r.status}`);
+  const j = await r.json();
+  const v = j.embedding || [];
+  return { dim: v.length, vector: v };
+}
+
+function humanCount(n) { n = +n; return n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(0) + 'M' : String(n); }
 
 /* ----- WebLLM: motor en el navegador, cargado bajo demanda ----- */
 let _engine = null, _engineModel = null;
@@ -170,13 +237,18 @@ async function ensureEngine(onProgress) {
   return _engine;
 }
 
-async function chatWebLLM({ messages, temperature, top_p, max_tokens, onToken, onProgress }) {
+async function chatWebLLM({ messages, temperature, top_p, max_tokens, onToken, onProgress, onStats, t0 }) {
   const engine = await ensureEngine(onProgress);
-  const stream = await engine.chat.completions.create({ messages, temperature, top_p, max_tokens, stream: true });
-  let full = '';
+  const stream = await engine.chat.completions.create({ messages, temperature, top_p, max_tokens, stream: true, stream_options: { include_usage: true } });
+  let full = '', usage = null;
   for await (const chunk of stream) {
     const t = chunk.choices?.[0]?.delta?.content || '';
     if (t) { full += t; onToken?.(t); }
+    if (chunk.usage) usage = chunk.usage;
+  }
+  if (usage && onStats) {
+    const wallMs = Math.round(performance.now() - t0);
+    onStats({ model: cfg.webllmModel, promptTokens: usage.prompt_tokens ?? null, responseTokens: usage.completion_tokens ?? null, wallMs, tokPerSec: usage.completion_tokens ? +(usage.completion_tokens / (wallMs / 1000)).toFixed(1) : null, loadMs: null });
   }
   return full;
 }
@@ -202,7 +274,7 @@ async function readLines(res, parse, onToken) {
   return full;
 }
 
-async function readSSE(res, onToken) {
+async function readSSE(res, onToken, onUsage) {
   const reader = res.body.getReader(); const dec = new TextDecoder();
   let buf = '', full = '';
   for (;;) {
@@ -219,6 +291,7 @@ async function readSSE(res, onToken) {
         const j = JSON.parse(data);
         const t = j.choices?.[0]?.delta?.content || '';
         if (t) { full += t; onToken?.(t); }
+        if (j.usage) onUsage?.(j.usage);
       } catch (_) { /* keep-alive u otra cosa */ }
     }
   }

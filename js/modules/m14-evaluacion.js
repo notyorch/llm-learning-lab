@@ -3,6 +3,7 @@
 import { h, fmt } from '../lib/dom.js';
 import { panel, hero, insight, recap, btn } from '../lib/components.js';
 import * as state from '../lib/state.js';
+import { MODULES } from './index.js';
 
 /* Preguntas etiquetadas por ÁREA, para diagnóstico. Mezcla conceptual + aplicada. */
 const EXAM = [
@@ -77,7 +78,7 @@ export default {
     function finish() {
       const score = answers.reduce((s, a, i) => s + (a === EXAM[i].answer ? 1 : 0), 0);
       state.setExam({ score, total: EXAM.length });
-      const earned = state.checkBadges(15);
+      const earned = state.checkBadges(MODULES.length);
       ctx.onComplete?.();
 
       // diagnóstico por área
@@ -135,7 +136,7 @@ export default {
     /* --- Cierre del curso --- */
     const done = state.completedCount();
     root.append(panel({ icon: '🎉', title: 'Has llegado al final del laboratorio' },
-      h('p', {}, `Completaste ${done}/15 módulos. Recorriste el camino entero: de "¿qué es un token?" a diseñar sistemas LLM en producción con criterios de costo, latencia y seguridad.`),
+      h('p', {}, `Completaste ${done}/${MODULES.length} módulos. Recorriste el camino entero: de "¿qué es un token?" a diseñar sistemas LLM en producción con criterios de costo, latencia y seguridad.`),
       insight('lo que te separa ahora de un AI Engineer en ejercicio no es más teoría: es ', h('b', {}, 'construir'), '. Toma el roadmap de arriba, elige un proyecto pequeño y hazlo de punta a punta. La intuición que ganaste tocando estos visuales es exactamente la que se necesita para tomar buenas decisiones bajo incertidumbre.'),
     ));
 

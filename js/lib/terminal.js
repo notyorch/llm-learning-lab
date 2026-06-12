@@ -76,14 +76,16 @@ export function modelRepl({ height = 320, system = null, starter = '', temperatu
     if (system) messages.push({ role: 'system', content: system });
     messages.push({ role: 'user', content: text });
     const write = term.stream('out');
-    let got = false;
+    let got = false, stats = null;
     try {
       await llm.chat({
         messages, temperature: temp, max_tokens: 700, signal: controller.signal,
         onToken: t => { got = true; write(t); },
+        onStats: s => { stats = s; },
         onProgress: p => { if (!got) write.replace(`⏳ ${p.text || 'cargando modelo'} ${p.progress ? Math.round(p.progress * 100) + '%' : ''}`); },
       });
       if (!got) write.replace('(respuesta vacía)');
+      if (stats) term.system(statsLine(stats));
     } catch (e) {
       write.replace(controller.signal.aborted ? '⏹ detenido' : '✖ ' + e.message);
     } finally {
@@ -107,6 +109,39 @@ export function modelRepl({ height = 320, system = null, starter = '', temperatu
 }
 
 function autoGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; }
+
+function statsLine(s) {
+  const parts = [];
+  if (s.promptTokens != null) parts.push(`${s.promptTokens} tok entrada`);
+  if (s.responseTokens != null) parts.push(`${s.responseTokens} tok salida`);
+  if (s.tokPerSec != null) parts.push(`${s.tokPerSec} tok/s`);
+  if (s.wallMs != null) parts.push(`${(s.wallMs / 1000).toFixed(1)}s`);
+  if (s.loadMs) parts.push(`carga ${(s.loadMs / 1000).toFixed(1)}s`);
+  return '▸ ' + (parts.join('  ·  ') || 'sin métricas') + (s.model ? `  ·  ${s.model}` : '');
+}
+
+/* Chips con la arquitectura REAL del modelo conectado (Ollama: /api/show). */
+export function modelInfoChips() {
+  const box = h('div', { class: 'model-info' });
+  async function load() {
+    if (!llm.isLive()) { box.replaceChildren(h('span', { class: 'mi-empty' }, 'Conecta un modelo para ver su arquitectura real.')); return; }
+    box.replaceChildren(h('span', { class: 'mi-load' }, '⏳ leyendo arquitectura del modelo…'));
+    const info = await llm.modelInfo();
+    if (!info) { box.replaceChildren(h('span', { class: 'mi-empty' }, 'Arquitectura detallada disponible solo con Ollama (vía /api/show). El modelo actual está conectado y funciona.')); return; }
+    const chips = [
+      ['parámetros', info.paramSize],
+      ['capas / bloques', info.layers],
+      ['contexto', info.context ? Number(info.context).toLocaleString('es') + ' tok' : null],
+      ['dim. embedding', info.embeddingDim],
+      ['cuantización', info.quant],
+      ['familia', info.family],
+    ].filter(([, v]) => v != null && v !== '');
+    box.replaceChildren(...chips.map(([k, v]) => h('div', { class: 'mi-chip' }, h('b', {}, String(v)), h('small', {}, k))));
+  }
+  load();
+  llm.subscribe(load);
+  return box;
+}
 
 /* Modal de terminal a pantalla casi completa: el "CLI" para probar el modelo libremente. */
 let termOverlay = null;

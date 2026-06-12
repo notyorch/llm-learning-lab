@@ -3,6 +3,11 @@
 import { h } from '../lib/dom.js';
 import { panel, dual, hero, insight, quiz, recap, checkpoint, segmented, btn } from '../lib/components.js';
 import { term } from '../lib/glossary.js';
+import { tokenize } from './m01-tokens.js';
+import * as llm from '../lib/llm.js';
+import { openConnect } from '../lib/connect.js';
+import { modelInfoChips } from '../lib/terminal.js';
+import { isLocal } from '../lib/env.js';
 
 const PIPE = [
   { name: 'Texto', emoji: '📝', sub: '"El gato duerme"', detail: 'Todo empieza con texto crudo: tu prompt. El modelo no puede operar sobre letras directamente — necesita convertirlo en números.' },
@@ -106,8 +111,68 @@ export default {
 
     root.append(panel({
       icon: '🛤️', title: 'El viaje de tu prompt',
-      sub: 'De texto a respuesta en 7 etapas. Este es el mapa de todo el curso.',
+      sub: 'De texto a respuesta en 7 etapas. Este es el mapa de todo el curso (ejemplo ilustrativo).',
     }, flow, h('div', { style: { textAlign: 'center', margin: '6px 0' } }, playBtn), detail));
+
+    /* --- Ejemplo ejecutable con TU texto y métricas reales --- */
+    const exInput = h('textarea', { class: 'lab-input', rows: '2' });
+    exInput.value = 'Explícame en una frase qué es un transformer.';
+    const exStages = h('div', { class: 'grid-3', style: { marginTop: '12px' } });
+    const realOut = h('div', { class: 'live-out', style: { display: 'none' } });
+    const realInfo = h('div', {});
+
+    function renderExample() {
+      const text = exInput.value;
+      const toks = tokenize(text, 2);
+      exStages.replaceChildren(
+        h('div', { class: 'mini-card' }, h('h4', {}, '1 · Texto'), h('p', { style: { fontFamily: 'var(--mono)', fontSize: '12px' } }, `"${text.slice(0, 60)}${text.length > 60 ? '…' : ''}"`), h('p', {}, `${text.length} caracteres`)),
+        h('div', { class: 'mini-card' }, h('h4', {}, '2 · Tokens'), h('div', { style: { lineHeight: '2' } }, toks.slice(0, 18).map((t, i) => h('span', { class: 'tok', style: { fontSize: '11px', borderColor: 'var(--accent)', color: 'var(--accent)' } }, t.text))), h('p', {}, `≈ ${toks.length} tokens (tokenizador de juguete)`)),
+        h('div', { class: 'mini-card' }, h('h4', {}, '3 · Embeddings → bloques → logits'), h('p', {}, 'Cada token se vuelve un vector, cruza N bloques transformer y produce una distribución sobre el vocabulario. Las cifras reales (capas, dim) salen de tu modelo, abajo.')));
+    }
+    exInput.addEventListener('input', renderExample);
+
+    function renderReal() {
+      realInfo.replaceChildren();
+      if (!llm.isLive()) {
+        realInfo.append(
+          h('div', { class: 'live-tag' }, '🔌 Conecta tu modelo para ver números REALES'),
+          h('p', { style: { fontSize: '13px', marginTop: 0 } }, isLocal()
+            ? 'Con Ollama conectado verás la arquitectura real (capas/bloques, dimensión de embedding, contexto) y, al ejecutar tu texto, los tokens reales que consumió y la velocidad.'
+            : '☁️ En la nube: conecta un modelo en el navegador (WebGPU) o una API para ejecutar tu texto. La arquitectura detallada (capas, embeddings) se lee con Ollama en local.'),
+          btn('🔌 Conectar un modelo', openConnect, 'small primary'));
+        return;
+      }
+      const runBtn = btn('▶ Ejecutar mi texto en el modelo real', async () => {
+        realOut.style.display = '';
+        realOut.textContent = '⏳ generando…';
+        let body = '';
+        try {
+          await llm.chat({
+            messages: [{ role: 'user', content: exInput.value }],
+            temperature: 0.3, max_tokens: 200,
+            onToken: t => { body += t; realOut.textContent = body; },
+            onStats: s => {
+              const line = `\n\n▸ MÉTRICAS REALES: ${s.promptTokens ?? '—'} tok entrada · ${s.responseTokens ?? '—'} tok salida · ${s.tokPerSec ?? '—'} tok/s · ${(s.wallMs / 1000).toFixed(1)}s · ${s.model || ''}`;
+              realOut.textContent = body + line;
+            },
+            onProgress: p => { if (!body) realOut.textContent = `⏳ ${p.text || 'cargando'} ${p.progress ? Math.round(p.progress * 100) + '%' : ''}`; },
+          });
+        } catch (e) { realOut.textContent = '✖ ' + e.message; }
+      }, 'small primary');
+      realInfo.append(
+        h('div', { class: 'live-tag' }, '🟢 Arquitectura real de ', llm.statusLabel()),
+        modelInfoChips(),
+        h('div', { style: { margin: '10px 0' } }, runBtn),
+        realOut);
+    }
+    renderExample();
+    renderReal();
+    llm.subscribe(renderReal);
+
+    root.append(panel({
+      icon: '🧬', title: 'Pruébalo con TU texto (y métricas reales)',
+      sub: 'Escribe cualquier cosa y míra cómo se convierte en tokens. Con un modelo conectado, verás su arquitectura real y lo que consumió tu texto.',
+    }, exInput, exStages, h('div', { class: 'live-box', style: { marginTop: '14px' } }, realInfo)));
 
     /* --- Tres eras del NLP --- */
     const eraBody = h('div', {});
