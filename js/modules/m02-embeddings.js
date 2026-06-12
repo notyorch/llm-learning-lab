@@ -149,16 +149,23 @@ export default {
       return best;
     }
 
-    canvas.addEventListener('pointerdown', e => {
+    // Mapea coords del puntero a coords lógicas del canvas, compensando el escalado CSS.
+    canvas.style.touchAction = 'none';
+    const localXY = e => {
       const r = canvas.getBoundingClientRect();
-      const p = pickPoint(e.clientX - r.left, e.clientY - r.top);
+      return [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height)];
+    };
+    canvas.addEventListener('pointerdown', e => {
+      const [px, py] = localXY(e);
+      const p = pickPoint(px, py);
       if (p) { selected = p; dragging = p; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; }
       draw();
     });
     canvas.addEventListener('pointermove', e => {
       if (!dragging) return;
-      const r = canvas.getBoundingClientRect();
-      const [x, y] = inv(e.clientX - r.left, e.clientY - r.top);
+      e.preventDefault();
+      const [px, py] = localXY(e);
+      const [x, y] = inv(px, py);
       dragging.x = clamp(x, 0, 10);
       dragging.y = clamp(y, 0, 10);
       draw();

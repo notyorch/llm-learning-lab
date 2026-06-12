@@ -1,7 +1,7 @@
 /* Módulo 1 — De texto a tokens: tokenizador subword interactivo de juguete. */
 
 import { h } from '../lib/dom.js';
-import { panel, dual, hero, insight, quiz, recap, checkpoint, simplified, segmented, hint, formula } from '../lib/components.js';
+import { panel, dual, hero, insight, quiz, recap, checkpoint, simplified, segmented, hint, formula, toggle } from '../lib/components.js';
 import { term } from '../lib/glossary.js';
 
 /* ---------- Tokenizador de juguete (greedy longest-match, estilo WordPiece) ---------- */
@@ -143,12 +143,8 @@ export default {
         h('div', {},
           h('div', { style: { fontSize: '11px', color: 'var(--muted)', marginBottom: '5px' } }, 'Tamaño de vocabulario'),
           segmented(['Solo caracteres', 'Palabras comunes', 'Palabras + subwords'], i => { level = i; update(); }, 2)),
-        h('label', { class: 'ctl-toggle', style: { cursor: 'pointer' } },
-          h('input', { type: 'checkbox', style: { display: 'none' }, onchange: e => { showIds = e.target.checked; update(); } }),
-          '🔢 Mostrar IDs'),
-        h('label', { class: 'ctl-toggle', style: { cursor: 'pointer' } },
-          h('input', { type: 'checkbox', style: { display: 'none' }, onchange: e => { special = e.target.checked; update(); } }),
-          '⭐ Tokens especiales'),
+        toggle({ label: '🔢 Mostrar IDs', value: false, onChange: v => { showIds = v; update(); } }),
+        toggle({ label: '⭐ Tokens especiales', value: false, onChange: v => { special = v; update(); } }),
       ),
       h('div', { class: 'stage', style: { display: 'block' } }, out),
       stats,

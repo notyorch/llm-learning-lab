@@ -165,13 +165,21 @@ export default {
     function renderQ() {
       const scores = EMB.map(k => dot(qVec, k) / Math.sqrt(D) * 2.2);
       const w = softmax(scores);
-      const rows = TOKENS.map((t, i) => ({ label: t, value: w[i], chosen: w[i] === Math.max(...w) }));
+      const mx = Math.max(...w);
+      // Ordenar por porcentaje (mayor atención arriba) = "a qué presta atención tu query ahora"
+      const rows = TOKENS.map((t, i) => ({ label: t, value: w[i], chosen: w[i] === mx }))
+        .sort((a, b) => b.value - a.value);
+      // Frase "ponderada por atención": tokens ordenados por cuánto influyen
+      const phrase = rows.map(r => `${r.label} (${fmt(r.value * 100, 0)}%)`).join('  ›  ');
       qBarsHost.replaceChildren(
+        h('div', { style: { fontSize: '11px', color: 'var(--muted)', marginBottom: '6px' } }, 'A quién atiende tu query, de mayor a menor:'),
         h('div', { class: 'bars' }, rows.map(r =>
           h('div', { class: `bar-row ${r.chosen ? 'chosen' : ''}` },
             h('span', { class: 'bar-label' }, r.label),
-            h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: { width: `${r.value * 100 / Math.max(...w)}%` } })),
-            h('span', { class: 'bar-val' }, `${fmt(r.value * 100, 0)}%`)))));
+            h('div', { class: 'bar-track' }, h('div', { class: 'bar-fill', style: { width: `${r.value * 100 / mx}%` } })),
+            h('span', { class: 'bar-val' }, `${fmt(r.value * 100, 0)}%`)))),
+        h('div', { style: { marginTop: '10px', fontFamily: 'var(--mono)', fontSize: '12px', color: 'var(--text)', background: 'var(--bg2)', border: '1px solid var(--line-soft)', borderRadius: '8px', padding: '9px 12px' } },
+          '🧩 mezcla resultante: ', phrase));
     }
 
     DIMS.forEach((d, i) => {

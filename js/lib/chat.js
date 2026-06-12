@@ -27,7 +27,9 @@ export function chatPanel({ system = null, starter = '', height = 340, showTemp 
 
   const tempVal = h('span', { class: 'chat-temp-val' }, temp.toFixed(2));
   const tempSlider = h('input', { type: 'range', min: '0', max: '2', step: '0.05', value: String(temp), class: 'chat-temp' });
-  tempSlider.addEventListener('input', () => { temp = tempSlider.valueAsNumber; tempVal.textContent = temp.toFixed(2); });
+  const paintTemp = () => tempSlider.style.setProperty('--fill', `${(tempSlider.valueAsNumber / 2) * 100}%`);
+  tempSlider.addEventListener('input', () => { temp = tempSlider.valueAsNumber; tempVal.textContent = temp.toFixed(2); paintTemp(); });
+  paintTemp();
 
   const bar = h('div', { class: 'chat-bar' },
     showTemp ? h('label', { class: 'chat-temp-wrap', title: 'temperatura' }, 'T', tempSlider, tempVal) : h('span'),

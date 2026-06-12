@@ -5,7 +5,7 @@ import { panel, dual, hero, insight, quiz, recap, checkpoint, segmented, btn } f
 import { term } from '../lib/glossary.js';
 import * as llm from '../lib/llm.js';
 import { openConnect } from '../lib/connect.js';
-import { modelInfoChips, chatPanel } from '../lib/chat.js';
+import { chatPanel } from '../lib/chat.js';
 import { isLocal } from '../lib/env.js';
 
 const PIPE = [
@@ -127,17 +127,15 @@ export default {
         return;
       }
       realHost.append(
-        h('div', { class: 'live-tag' }, '🟢 Arquitectura real · ', llm.statusLabel()),
-        modelInfoChips(),
-        h('div', { style: { height: '12px' } }),
-        chatPanel({ height: 300, starter: 'Explícame en una frase qué es un transformer.' }).el);
+        h('div', { class: 'live-tag' }, '🟢 Chat en vivo · ', llm.statusLabel()),
+        chatPanel({ height: 380, starter: 'Explícame en una frase qué es un transformer.' }).el);
     }
     renderReal();
     llm.subscribe(renderReal);
 
     root.append(panel({
       icon: '🧬', title: 'Pruébalo con tu modelo real',
-      sub: 'Sin simulaciones: aquí solo ves lo que produce el modelo que conectes, con su arquitectura y sus métricas reales.',
+      sub: 'Sin simulaciones ni datos inventados: aquí solo ves lo que produce el modelo que conectes, con sus métricas reales por respuesta.',
     }, h('div', { class: 'live-box' }, realHost)));
 
     /* --- Tres eras del NLP --- */

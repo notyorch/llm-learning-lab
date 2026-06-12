@@ -3,6 +3,9 @@
 import { h } from '../lib/dom.js';
 import { panel, dual, hero, insight, quiz, recap, checkpoint, simplified, segmented, formula, btn } from '../lib/components.js';
 import { term } from '../lib/glossary.js';
+import * as llm from '../lib/llm.js';
+import { openConnect } from '../lib/connect.js';
+import { mdToHtml } from '../lib/markdown.js';
 
 const STAGES = [
   { name: 'Pretraining', emoji: '📚', goal: 'Predecir el siguiente token sobre billones de tokens de internet.', gives: 'Conocimiento, gramática, razonamiento latente, código. Pero NO sabe que debe "responder": solo continúa texto.', cost: 'Meses, miles de GPUs, millones de $.' },
@@ -107,6 +110,49 @@ export default {
     // mantener prompt visible sincronizado
     const ppObserver = () => { const el = root.querySelector('#pp'); if (el) el.textContent = curPrompt; };
     root.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setTimeout(ppObserver, 0)));
+
+    /* --- Pruébalo con tu modelo real: dos framings, uno y luego el otro --- */
+    const liveHost = h('div', {});
+    function renderLive() {
+      liveHost.replaceChildren();
+      if (!llm.isLive()) {
+        liveHost.append(
+          h('div', { class: 'live-tag' }, '🔌 Pruébalo con tu modelo real'),
+          h('p', { style: { fontSize: '13px', marginTop: 0 } }, 'Ejecuta el MISMO prompt con dos framings — uno “crudo” (estilo base, solo continúa el texto) y otro de asistente (estilo instruct) — uno y luego el otro, y compara con tu modelo conectado.'),
+          btn('🔌 Conectar un modelo', openConnect, 'small primary'));
+        return;
+      }
+      const promptInput = h('input', { type: 'text', class: 'lab-input', value: 'la capital de Francia es' });
+      const outRaw = h('div', { class: 'live-out chat-md' }, '—');
+      const outChat = h('div', { class: 'live-out chat-md' }, '—');
+      async function gen(out, mode) {
+        out.textContent = '⏳…';
+        const messages = mode === 'raw'
+          ? [{ role: 'system', content: 'Completa el texto del usuario como un modelo base: continúa la cadena de texto de forma literal, SIN responder como asistente, sin saludar, sin explicaciones.' }, { role: 'user', content: promptInput.value }]
+          : [{ role: 'system', content: 'Eres un asistente útil. Responde a la intención del usuario de forma clara y breve.' }, { role: 'user', content: promptInput.value }];
+        let body = '', pending = false;
+        const flush = () => { out.innerHTML = mdToHtml(body); pending = false; };
+        try {
+          await llm.chat({ messages, temperature: 0.6, max_tokens: 160,
+            onToken: t => { body += t; if (!pending) { pending = true; requestAnimationFrame(flush); } } });
+          out.innerHTML = mdToHtml(body) || '(vacío)';
+        } catch (e) { out.textContent = '✖ ' + e.message; }
+      }
+      liveHost.append(
+        h('div', { class: 'live-tag' }, '🟢 Modo real · ', llm.statusLabel()),
+        h('div', { class: 'connect-row' }, promptInput,
+          btn('▶ Probar ambos (uno y luego el otro)', async () => { await gen(outRaw, 'raw'); await gen(outChat, 'chat'); }, 'small primary')),
+        h('div', { class: 'grid-2' },
+          h('div', {}, h('h4', { style: { fontSize: '12.5px', color: 'var(--muted)', margin: '0 0 4px' } }, '🦜 Framing “base” (continuar texto)'), outRaw),
+          h('div', {}, h('h4', { style: { fontSize: '12.5px', color: 'var(--muted)', margin: '0 0 4px' } }, '🤖 Framing “instruct” (asistente)'), outChat)),
+        h('p', { class: 'stage-hint', style: { textAlign: 'left' } }, 'Nota: un modelo instruido ya está alineado, así que “forzar” el framing base es aproximado. Aun así verás cómo el system prompt cambia el comportamiento sobre el MISMO conocimiento.'));
+    }
+    renderLive();
+    llm.subscribe(renderLive);
+    root.append(panel({
+      icon: '🔌', title: 'Pruébalo con tu modelo real',
+      sub: 'Mismo prompt, dos framings (base vs instruct), ejecutados uno tras otro con tu modelo conectado.',
+    }, h('div', { class: 'live-box' }, liveHost)));
 
     /* --- RLHF vs DPO --- */
     root.append(panel({ icon: '🎚️', title: 'RLHF y DPO: aprender de preferencias' },

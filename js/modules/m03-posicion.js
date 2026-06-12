@@ -108,6 +108,7 @@ export default {
     const NP = 40, ND = 64;
     const [peCanvas, pg] = makeCanvas(640, 260);
     function drawPE(highlight = -1) {
+      pg.clearRect(0, 0, 640, 260);
       const cw = 640 / ND, ch = 230 / NP;
       for (let p = 0; p < NP; p++) {
         for (let i = 0; i < ND; i++) {

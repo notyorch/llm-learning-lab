@@ -35,7 +35,7 @@ function blockDiagram() {
   for (const n of nodes) {
     kids.push(svg('rect', {
       id: `node-${n.id}`, x: cx - n.w / 2, y: n.y - 17, width: n.w, height: 34, rx: 9,
-      fill: 'rgba(255,255,255,.05)', stroke: n.color, 'stroke-width': 1.5,
+      fill: '#15151a', stroke: n.color, 'stroke-width': 1.5,
     }));
     kids.push(svg('text', {
       x: cx, y: n.y + 4, 'text-anchor': 'middle', fill: '#e8edf7', 'font-size': '12',
@@ -64,7 +64,7 @@ export default {
       STEP_NODE.forEach((id, i) => {
         const el = diagram.querySelector(`#node-${id}`);
         if (!el) return;
-        el.setAttribute('fill', i === stepIdx ? 'rgba(34,211,238,.18)' : 'rgba(255,255,255,.05)');
+        el.setAttribute('fill', i === stepIdx ? '#243042' : '#15151a');
         el.setAttribute('stroke-width', i === stepIdx ? '2.5' : '1.5');
       });
       const pkt = diagram.querySelector('#pkt');

@@ -80,12 +80,11 @@ export default {
       host.replaceChildren();
       const mask = TOKENS.map((_, i) => TOKENS.map((_, j) => j > i));
       if (view === 0) {
-        const row = h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' } });
+        const row = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '14px', justifyItems: 'center' } });
         HEADS.forEach(head => {
           const w = headWeights(head);
-          const cell = h('div', { style: { transform: 'scale(.82)', transformOrigin: 'top center', margin: '-4px -28px' } },
-            heatMatrix({ rows: TOKENS, cols: TOKENS, values: w, masked: mask, accent: head.color, fmtVal: v => v < 0.005 ? '·' : fmt(v, 2), title: head.name }));
-          row.append(cell);
+          row.append(h('div', {},
+            heatMatrix({ rows: TOKENS, cols: TOKENS, values: w, masked: mask, accent: head.color, fmtVal: v => v < 0.005 ? '·' : fmt(v, 2), title: head.name })));
         });
         host.append(row);
         descBox.replaceChildren(h('p', {}, '👀 Compara la fila "su" (penúltima) en las tres cabezas: A mira a "en" (anterior), B reparte por semántica, C clava la mirada en "gato" — su referente. ', h('b', {}, 'Misma frase, tres lecturas simultáneas.')));
