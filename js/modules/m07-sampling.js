@@ -6,7 +6,7 @@ import { term } from '../lib/glossary.js';
 import { softmax } from '../lib/viz.js';
 import * as llm from '../lib/llm.js';
 import { openConnect } from '../lib/connect.js';
-import { modelRepl } from '../lib/terminal.js';
+import { chatPanel } from '../lib/chat.js';
 import { isLocal } from '../lib/env.js';
 
 /* Mini-LM de juguete: distribuciones de siguiente token por contexto. */
@@ -209,15 +209,13 @@ export default {
           btn('🔌 Conectar un modelo', openConnect, 'small primary'));
         return;
       }
-      const repl = modelRepl({
-        height: 300,
-        starter: 'Escribe el comienzo de un cuento sobre un robot que aprende a pintar.',
-        temperature: 0.2,
-      });
       liveBox.append(
         h('div', { class: 'live-tag' }, '🟢 Modo real · ', llm.statusLabel()),
         h('p', { style: { fontSize: '13px', marginTop: 0 } }, 'Manda el MISMO prompt varias veces. Con T baja (≈0.2) la salida casi no cambia; sube la T a ~1.3 con el deslizador y reenvía: empezará a variar y arriesgar. Eso es exactamente lo que ajustarás en producción.'),
-        repl.el);
+        chatPanel({
+          height: 320, showTemp: true, temperature: 0.2,
+          starter: 'Escribe el comienzo de un cuento sobre un robot que aprende a pintar.',
+        }).el);
     }
     renderLive();
     llm.subscribe(renderLive);

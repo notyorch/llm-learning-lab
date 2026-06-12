@@ -5,7 +5,7 @@ import { h } from './dom.js';
 import * as state from './state.js';
 import { btn } from './components.js';
 import { openConnect } from './connect.js';
-import { openTerminalModal } from './terminal.js';
+import { openChatModal } from './chat.js';
 import { MODULES, GROUPS } from '../modules/index.js';
 
 export function renderDashboard(root) {
@@ -25,7 +25,7 @@ export function renderDashboard(root) {
       h('p', {}, 'De “¿qué es un token?” a diseñar sistemas en producción. ', MODULES.length, ' módulos con widgets, simulaciones y modelos reales. Elige por dónde empezar.'),
       h('div', { class: 'dash-actions' },
         btn(done === 0 ? '▶ Empezar el curso' : '▶ Continuar', () => { location.hash = `#/m/${Math.max(0, firstIncomplete)}`; }, 'primary'),
-        btn('⌨ Terminal de modelo', () => openTerminalModal({ onConnect: openConnect })),
+        btn('💬 Probar un modelo', () => openChatModal({ onConnect: openConnect })),
         btn('🔌 Conectar un modelo', openConnect)),
       h('div', { class: 'dash-progress' },
         h('div', { class: 'pl' }, h('span', {}, 'Tu progreso'), h('span', {}, `${done}/${MODULES.length} · ${pct}%`)),

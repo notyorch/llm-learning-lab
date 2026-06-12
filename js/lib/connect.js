@@ -4,7 +4,7 @@
 import { h, clear } from './dom.js';
 import { btn, toast } from './components.js';
 import * as llm from './llm.js';
-import { modelRepl } from './terminal.js';
+import { chatPanel } from './chat.js';
 import { isLocal } from './env.js';
 
 let overlay = null;
@@ -148,9 +148,9 @@ export function openConnect() {
   }
 
   function openTest(status) {
-    const repl = modelRepl({ height: 240, starter: '¿Qué es la atención en un transformer? Responde en una frase.' });
-    status.replaceChildren(h('div', { class: 'connect-test' }, repl.el));
-    setTimeout(() => repl.focus(), 30);
+    const chat = chatPanel({ height: 260, starter: '¿Qué es la atención en un transformer? Responde en una frase.' });
+    status.replaceChildren(h('div', { class: 'connect-test' }, chat.el));
+    setTimeout(() => chat.focus(), 30);
   }
 
   function saveRow(status, showClose) {

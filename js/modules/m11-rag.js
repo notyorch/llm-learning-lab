@@ -6,6 +6,7 @@ import { term } from '../lib/glossary.js';
 import * as llm from '../lib/llm.js';
 import { openConnect } from '../lib/connect.js';
 import { isLocal } from '../lib/env.js';
+import { mdToHtml } from '../lib/markdown.js';
 
 /* Mini "knowledge base" de una empresa ficticia + retrieval por solapamiento de palabras */
 const DOCS = [
@@ -118,23 +119,27 @@ export default {
 
       if (llm.isLive()) {
         // Generación REAL: el modelo conectado responde condicionado a los docs recuperados.
-        const out = h('div', { class: 'live-out' }, '⏳ generando con ' + llm.statusLabel() + '…');
+        const out = h('div', { class: 'live-out chat-md' }, '⏳ generando con ' + llm.statusLabel() + '…');
+        const meta = h('div', { class: 'chat-meta' });
         stage.answer.replaceChildren(
           h('div', { class: 'mini-card', style: { borderColor: 'var(--accent)' } },
-            h('h4', {}, '🤖 Respuesta (modelo real)'), out));
+            h('h4', {}, '🤖 Respuesta (modelo real)'), out, meta));
         const context = docs.map(d => `[${d.id}] ${d.title}: ${d.text}`).join('\n');
         const messages = [
-          { role: 'system', content: 'Eres un asistente de soporte. Responde ÚNICAMENTE con la información del CONTEXTO. Cita la fuente entre corchetes, p. ej. [D1]. Si la respuesta no está en el contexto, di claramente que no tienes esa información. Sé breve.' },
+          { role: 'system', content: 'Eres un asistente de soporte. Responde ÚNICAMENTE con la información del CONTEXTO. Cita la fuente entre corchetes, p. ej. [D1]. Si la respuesta no está en el contexto, di claramente que no tienes esa información. Sé breve. Puedes usar markdown.' },
           { role: 'user', content: `CONTEXTO:\n${context}\n\nPREGUNTA: ${query}` },
         ];
+        let body = '', pending = false;
+        const flush = () => { out.innerHTML = mdToHtml(body); pending = false; };
         out.textContent = '';
         try {
           await llm.chat({
-            messages, temperature: 0.2, max_tokens: 220,
-            onToken: t => { out.textContent += t; },
-            onProgress: p => { if (!out.textContent) out.textContent = `⏳ ${p.text || 'cargando modelo'} ${p.progress ? Math.round(p.progress * 100) + '%' : ''}`; },
+            messages, temperature: 0.2, max_tokens: 260,
+            onToken: t => { body += t; if (!pending) { pending = true; requestAnimationFrame(flush); } },
+            onStats: s => { meta.textContent = `▸ ${s.promptTokens ?? '—'} tok in · ${s.responseTokens ?? '—'} tok out · ${s.tokPerSec ?? '—'} tok/s · ${(s.wallMs / 1000).toFixed(1)}s`; },
+            onProgress: p => { if (!body) out.textContent = `⏳ ${p.text || 'cargando modelo'} ${p.progress ? Math.round(p.progress * 100) + '%' : ''}`; },
           });
-          if (!out.textContent.trim()) out.textContent = '(respuesta vacía)';
+          out.innerHTML = mdToHtml(body) || '(respuesta vacía)';
         } catch (e) {
           out.textContent = '❌ ' + e.message + '  — cae a modo simulación.';
           const ans = answerFrom(docs, query);

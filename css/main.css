@@ -642,6 +642,57 @@ details.tech .tech-body { padding: 0 16px 14px; font-size: 13px; color: #c4c4c8;
 .w-pill { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--muted); }
 .w-pill.lvl { color: var(--accent); border-color: var(--accent); }
 
+/* ---------- Dashboard sin chrome ---------- */
+#app.dash-mode #sidebar { display: none; }
+#app.dash-mode #topbar { display: none; }
+#app.dash-mode #view { max-width: 1080px; padding-top: 16px; }
+
+/* ---------- Chat integrado (markdown) ---------- */
+.chat { border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; background: var(--bg2); }
+.chat-log-wrap { position: relative; }
+.chat-log { --chat-h: 340px; height: var(--chat-h); overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+.chat-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; color: var(--muted); font-size: 13.5px; pointer-events: none; }
+.chat-empty button { pointer-events: auto; }
+.chat-msg { display: flex; }
+.chat-msg.user { justify-content: flex-end; }
+.chat-msg.assistant { justify-content: flex-start; }
+.chat-bubble { max-width: 86%; border-radius: 14px; padding: 10px 14px; font-size: 13.5px; line-height: 1.6; }
+.chat-msg.user .chat-bubble { background: var(--accent); color: #000; border-bottom-right-radius: 4px; font-weight: 500; }
+.chat-msg.assistant .chat-bubble { background: var(--panel); border: 1px solid var(--line-soft); color: var(--text); border-bottom-left-radius: 4px; }
+.chat-typing, .chat-load { color: var(--muted); }
+.chat-err { color: var(--bad); }
+.chat-meta { font-family: var(--mono); font-size: 10.5px; color: var(--faint); margin-top: 7px; }
+.chat-msg.user .chat-meta { display: none; }
+
+.chat-inputrow { display: flex; align-items: flex-end; gap: 8px; border-top: 1px solid var(--line-soft); padding: 9px 10px; background: var(--panel); }
+.chat-input { flex: 1; resize: none; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; color: var(--text); font: 13.5px var(--font); line-height: 1.5; max-height: 130px; outline: none; }
+.chat-input:focus { border-color: var(--accent); }
+.chat-input:disabled { opacity: .5; }
+.chat-send { flex: 0 0 auto; background: var(--accent); color: #000; border: 0; border-radius: 10px; width: 38px; height: 38px; font-size: 17px; font-weight: 700; cursor: pointer; }
+.chat-send:disabled { opacity: .4; cursor: default; }
+.chat-bar { display: flex; align-items: center; gap: 14px; padding: 6px 12px; border-top: 1px solid var(--line-soft); background: var(--panel); font-size: 11.5px; color: var(--muted); }
+.chat-temp-wrap { display: flex; align-items: center; gap: 7px; font-family: var(--mono); }
+.chat-temp { width: 120px; }
+.chat-temp-val { color: var(--accent); }
+.chat-clear, .chat-stop { background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
+.chat-clear:hover, .chat-stop:hover { color: var(--text); border-color: var(--accent); }
+.chat-stop { margin-left: auto; color: var(--bad); }
+
+/* markdown dentro del chat */
+.chat-md > *:first-child { margin-top: 0; }
+.chat-md > *:last-child { margin-bottom: 0; }
+.chat-md p { margin: 6px 0; font-size: 13.5px; color: inherit; }
+.chat-md .md-h { font-family: var(--font); margin: 10px 0 6px; line-height: 1.25; }
+.chat-md h1.md-h { font-size: 18px; } .chat-md h2.md-h { font-size: 16px; } .chat-md h3.md-h { font-size: 15px; }
+.chat-md .md-ul, .chat-md .md-ol { margin: 6px 0; padding-left: 20px; }
+.chat-md li { margin: 3px 0; }
+.chat-md .md-code { font-family: var(--mono); font-size: 12px; background: var(--bg2); border: 1px solid var(--line-soft); border-radius: 5px; padding: 1px 5px; }
+.chat-msg.user .chat-md .md-code { background: rgba(0,0,0,.18); border-color: rgba(0,0,0,.2); }
+.chat-md .md-pre { background: #08080a; border: 1px solid var(--line); border-radius: 9px; padding: 11px 13px; overflow-x: auto; margin: 8px 0; }
+.chat-md .md-pre code { font-family: var(--mono); font-size: 12px; color: #e4e4e7; white-space: pre; }
+.chat-md .md-q { border-left: 3px solid var(--line); margin: 8px 0; padding: 2px 0 2px 12px; color: var(--muted); }
+.chat-md a { color: var(--accent); }
+
 /* foco visible para accesibilidad */
 button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;

@@ -6,9 +6,11 @@ import * as state from './lib/state.js';
 import { toast, announceBadges } from './lib/components.js';
 import * as llm from './lib/llm.js';
 import { openConnect } from './lib/connect.js';
-import { openTerminalModal } from './lib/terminal.js';
+import { openChatModal } from './lib/chat.js';
 import { renderDashboard } from './lib/dashboard.js';
 import { MODULES, GROUPS } from './modules/index.js';
+
+const appEl = document.getElementById('app');
 
 const sidebar = document.getElementById('sidebar');
 const topbar = document.getElementById('topbar');
@@ -88,9 +90,9 @@ function renderTopbar() {
       h('span', { class: 'here' }, m ? m.title : 'Dashboard')),
     h('div', { class: 'global-progress' },
       h('button', {
-        class: 'term-btn', title: 'Abrir terminal para probar el modelo (CLI)',
-        onclick: () => openTerminalModal({ onConnect: openConnect }),
-      }, '⌨ Terminal'),
+        class: 'term-btn', title: 'Probar el modelo en un chat',
+        onclick: () => openChatModal({ onConnect: openConnect }),
+      }, '💬 Probar modelo'),
       h('button', {
         class: 'connect-btn', title: 'Conectar un modelo real (Ollama, navegador, OpenAI-compatible)',
         onclick: openConnect,
@@ -110,16 +112,16 @@ function route() {
   const match = location.hash.match(/#\/m\/(\d+)/);
 
   if (!match) {
-    // Portada / dashboard
+    // Portada / dashboard: sin sidebar ni topbar
     current = null;
+    appEl.classList.add('dash-mode');
     clear(view);
     renderDashboard(view);
-    renderSidebar();
-    renderTopbar();
     window.scrollTo({ top: 0, behavior: 'instant' });
     view.focus({ preventScroll: true });
     return;
   }
+  appEl.classList.remove('dash-mode');
 
   let n = parseInt(match[1], 10);
   if (isNaN(n) || n < 0 || n >= MODULES.length) n = 0;
