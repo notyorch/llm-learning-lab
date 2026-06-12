@@ -1,0 +1,9 @@
+FROM qwen2.5-coder:14b
+# Limita el contexto a 16384 para balancear VRAM y velocidad en la A1000
+PARAMETER num_ctx 16384
+# Recomendado para código: temperatura ligeramente baja para precisión
+PARAMETER temperature 0.2
+# Detener en secuencias comunes si es necesario
+PARAMETER stop "<|file_separator|>"
+PARAMETER stop "<|im_start|>"
+PARAMETER stop "<|im_end|>"

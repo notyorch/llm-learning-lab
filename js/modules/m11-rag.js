@@ -5,6 +5,7 @@ import { panel, dual, hero, insight, quiz, recap, checkpoint, simplified, formul
 import { term } from '../lib/glossary.js';
 import * as llm from '../lib/llm.js';
 import { openConnect } from '../lib/connect.js';
+import { isLocal } from '../lib/env.js';
 
 /* Mini "knowledge base" de una empresa ficticia + retrieval por solapamiento de palabras */
 const DOCS = [
@@ -155,7 +156,9 @@ export default {
         ? h('div', {}, h('div', { class: 'live-tag' }, '🟢 Modo real activo'),
             h('p', { style: { margin: 0, fontSize: '13px' } }, 'La etapa de generación usa ', h('b', {}, llm.statusLabel()), '. Los documentos recuperados se inyectan como contexto real. Ejecuta una consulta y verás al modelo responder y citar.'))
         : h('div', {}, h('div', { class: 'live-tag' }, '🔌 Conecta un modelo para RAG real'),
-            h('p', { style: { margin: '0 0 8px', fontSize: '13px' } }, 'Ahora la respuesta es una plantilla. Conecta Ollama, un modelo en el navegador (WebGPU) o un endpoint OpenAI-compatible y la generación será real, condicionada a los documentos recuperados.'),
+            h('p', { style: { margin: '0 0 8px', fontSize: '13px' } }, isLocal()
+              ? 'Ahora la respuesta es una plantilla. Conecta Ollama, un modelo en el navegador (WebGPU) o un endpoint OpenAI-compatible y la generación será real, condicionada a los documentos recuperados.'
+              : '☁️ Versión desplegada (nube): sin servidor de modelos. Para RAG con generación real, corre un modelo en el navegador (WebGPU) o conecta una API; con Ollama, ejecuta el repo en local.'),
             btn('🔌 Conectar un modelo', openConnect, 'small primary')));
       paint();
       llm.subscribe(paint);

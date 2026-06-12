@@ -4,6 +4,8 @@
 import { h, clear } from './dom.js';
 import { btn, toast } from './components.js';
 import * as llm from './llm.js';
+import { modelRepl } from './terminal.js';
+import { isLocal } from './env.js';
 
 let overlay = null;
 
@@ -18,6 +20,10 @@ export function openConnect() {
       h('h3', {}, '🔌 Conectar un modelo'),
       h('button', { class: 'modal-x', 'aria-label': 'Cerrar', onclick: close }, '✕')),
     h('p', { class: 'modal-sub' }, 'Por defecto la app usa una simulación offline. Conecta un modelo real para que los playgrounds (sampling, RAG…) generen de verdad. Tu elección se guarda en este navegador.'),
+    h('div', { class: 'env-badge' },
+      isLocal()
+        ? h('span', {}, '🖥️ Modo local — puedes usar Ollama y servidores locales.')
+        : h('span', {}, '☁️ Modo deployment (nube) — Ollama no aplica aquí (es local). Usa el navegador con WebGPU o una API en la nube.')),
     providerPicker(),
     body,
   );
@@ -93,6 +99,7 @@ export function openConnect() {
         suggest(llm.OLLAMA_SUGGESTIONS),
         status, saveRow(status, true));
       llm.setConfig({ provider: 'ollama' });
+      setTimeout(() => probe(status, modelSel), 0);  // auto-listar al entrar
       return;
     }
 
@@ -141,25 +148,9 @@ export function openConnect() {
   }
 
   function openTest(status) {
-    setStatus(status, '');
-    const input = h('input', { type: 'text', class: 'lab-input', value: '¿Qué es la atención en un transformer? Responde en una frase.' });
-    const out = h('div', { class: 'connect-test-out' }, '…');
-    const send = btn('Enviar ▶', async () => {
-      out.textContent = '';
-      let prog = '';
-      try {
-        await llm.chat({
-          messages: [{ role: 'user', content: input.value }],
-          temperature: 0.7, max_tokens: 200,
-          onToken: t => { out.textContent += t; },
-          onProgress: p => { prog = `${p.text || ''} ${p.progress ? Math.round(p.progress * 100) + '%' : ''}`; if (!out.textContent) out.textContent = '⏳ ' + prog; },
-        });
-        if (!out.textContent.trim()) out.textContent = '(respuesta vacía)';
-      } catch (e) { out.textContent = '❌ ' + e.message; }
-    }, 'small primary');
-    setStatus(status, '');
-    status.replaceChildren(h('div', { class: 'connect-test' },
-      h('div', { class: 'connect-row' }, input, send), out));
+    const repl = modelRepl({ height: 240, starter: '¿Qué es la atención en un transformer? Responde en una frase.' });
+    status.replaceChildren(h('div', { class: 'connect-test' }, repl.el));
+    setTimeout(() => repl.focus(), 30);
   }
 
   function saveRow(status, showClose) {

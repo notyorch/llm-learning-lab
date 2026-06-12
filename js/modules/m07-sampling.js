@@ -6,6 +6,8 @@ import { term } from '../lib/glossary.js';
 import { softmax } from '../lib/viz.js';
 import * as llm from '../lib/llm.js';
 import { openConnect } from '../lib/connect.js';
+import { modelRepl } from '../lib/terminal.js';
+import { isLocal } from '../lib/env.js';
 
 /* Mini-LM de juguete: distribuciones de siguiente token por contexto. */
 const LM = {
@@ -201,32 +203,21 @@ export default {
       if (!llm.isLive()) {
         liveBox.append(
           h('div', { class: 'live-tag' }, '🔌 Pruébalo con un modelo real'),
-          h('p', { style: { fontSize: '13px', marginTop: 0 } }, 'El playground de arriba usa un mini-LM de juguete. Conecta un modelo real (Ollama, navegador con WebGPU, o endpoint OpenAI-compatible) y observa cómo la MISMA temperatura cambia la salida de un modelo de verdad.'),
+          h('p', { style: { fontSize: '13px', marginTop: 0 } }, isLocal()
+            ? 'El playground de arriba usa un mini-LM de juguete. Conecta Ollama, el navegador (WebGPU) o una API y sube/baja la temperatura en la terminal para ver cómo cambia la salida de un modelo de verdad.'
+            : '☁️ Estás en la versión desplegada (nube): aquí no hay servidor de modelos. Puedes correr un modelo en el navegador (WebGPU) o conectar una API. La práctica con Ollama requiere ejecutar el repo en local.'),
           btn('🔌 Conectar un modelo', openConnect, 'small primary'));
         return;
       }
-      const promptInput = h('input', { type: 'text', class: 'lab-input', value: 'Escribe el comienzo de un cuento sobre un robot que aprende a pintar.' });
-      const colA = h('div', { class: 'live-out' }, '—');
-      const colB = h('div', { class: 'live-out' }, '—');
-      async function gen(out, temperature) {
-        out.textContent = '';
-        try {
-          await llm.chat({
-            messages: [{ role: 'user', content: promptInput.value }],
-            temperature, top_p: 0.95, max_tokens: 160,
-            onToken: t => { out.textContent += t; },
-            onProgress: p => { if (!out.textContent) out.textContent = `⏳ ${p.text || 'cargando'} ${p.progress ? Math.round(p.progress * 100) + '%' : ''}`; },
-          });
-        } catch (e) { out.textContent = '❌ ' + e.message; }
-      }
+      const repl = modelRepl({
+        height: 300,
+        starter: 'Escribe el comienzo de un cuento sobre un robot que aprende a pintar.',
+        temperature: 0.2,
+      });
       liveBox.append(
         h('div', { class: 'live-tag' }, '🟢 Modo real · ', llm.statusLabel()),
-        h('div', { class: 'connect-row' }, promptInput,
-          btn('▶ Generar a T=0.2 y T=1.2', () => { gen(colA, 0.2); gen(colB, 1.2); }, 'small primary')),
-        h('div', { class: 'grid-2' },
-          h('div', {}, h('h4', { style: { fontSize: '12.5px', color: 'var(--muted)', margin: '0 0 4px' } }, '🧊 T=0.2 (preciso/repetitivo)'), colA),
-          h('div', {}, h('h4', { style: { fontSize: '12.5px', color: 'var(--muted)', margin: '0 0 4px' } }, '🔥 T=1.2 (diverso/creativo)'), colB)),
-        h('p', { class: 'stage-hint', style: { textAlign: 'left', marginTop: '8px' } }, 'Ejecuta varias veces: la columna fría apenas varía; la caliente cambia cada vez. Esto es exactamente lo que ajustarás en producción.'));
+        h('p', { style: { fontSize: '13px', marginTop: 0 } }, 'Manda el MISMO prompt varias veces. Con T baja (≈0.2) la salida casi no cambia; sube la T a ~1.3 con el deslizador y reenvía: empezará a variar y arriesgar. Eso es exactamente lo que ajustarás en producción.'),
+        repl.el);
     }
     renderLive();
     llm.subscribe(renderLive);

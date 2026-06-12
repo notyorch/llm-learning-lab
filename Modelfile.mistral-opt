@@ -1,0 +1,8 @@
+FROM mistral-nemo:12b
+# Limitar contexto para evitar saturar la RAM del sistema (A1000 4GB)
+PARAMETER num_ctx 16384
+# Temperatura equilibrada para código creativo pero preciso
+PARAMETER temperature 0.3
+# Stops para Mistral
+PARAMETER stop "[INST]"
+PARAMETER stop "[/INST]"

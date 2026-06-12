@@ -6,6 +6,7 @@ import * as state from './lib/state.js';
 import { toast, announceBadges } from './lib/components.js';
 import * as llm from './lib/llm.js';
 import { openConnect } from './lib/connect.js';
+import { openTerminalModal } from './lib/terminal.js';
 import { MODULES, GROUPS } from './modules/index.js';
 
 const sidebar = document.getElementById('sidebar');
@@ -79,6 +80,10 @@ function renderTopbar() {
       h('span', { class: 'sep' }, '›'),
       h('span', { class: 'here' }, m ? m.title : '')),
     h('div', { class: 'global-progress' },
+      h('button', {
+        class: 'term-btn', title: 'Abrir terminal para probar el modelo (CLI)',
+        onclick: () => openTerminalModal({ onConnect: openConnect }),
+      }, '⌨ Terminal'),
       h('button', {
         class: 'connect-btn', title: 'Conectar un modelo real (Ollama, navegador, OpenAI-compatible)',
         onclick: openConnect,

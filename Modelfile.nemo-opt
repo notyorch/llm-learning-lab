@@ -1,0 +1,8 @@
+FROM mistral-nemo:12b
+# Optimización de contexto para 4GB VRAM (A1000)
+PARAMETER num_ctx 16384
+# Temperatura baja para consistencia en código
+PARAMETER temperature 0.1
+# Stops comunes
+PARAMETER stop "[INST]"
+PARAMETER stop "[/INST]"
