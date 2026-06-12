@@ -20,7 +20,55 @@ npx serve .        # o:  npx http-server -p 8000
 
 Luego abre **http://localhost:8000** en un navegador moderno. El progreso se guarda solo en `localStorage`.
 
-> No hay paso de compilación, ni `npm install`, ni dependencias externas. Cero librerías de terceros.
+> No hay paso de compilación, ni `npm install`, ni dependencias externas. Cero librerías de terceros en el core.
+
+### Publicar en GitHub Pages (gratis)
+
+El repo incluye `.github/workflows/pages.yml`: cada push a `main` despliega solo.
+1. Sube el repo a GitHub.
+2. **Settings → Pages → Source: "GitHub Actions"**.
+3. Listo: `https://TU-USUARIO.github.io/llm-learning-lab/`.
+
+Funciona sin tocar nada porque **todas las rutas son relativas** y el router usa hash (`#/m/4`), así que no necesita configuración de rewrites ni de subpath.
+
+---
+
+## 🤖 Conectar un modelo real (mismo repo, sin ramas)
+
+El diseño clave: **el repo es idéntico en Pages y descargado**. Por defecto corre en modo **Simulación** (mini-LM de juguete, offline) para que la versión pública funcione para todos. Pulsa **“🎲 Simulación”** en la barra superior para abrir el panel **Conectar un modelo** y elegir un backend real. La elección se guarda en `localStorage` de tu navegador.
+
+Cuatro proveedores bajo una sola interfaz (`js/lib/llm.js`):
+
+| Proveedor | Instalación | ¿Funciona en Pages? | Ideal para |
+|-----------|-------------|---------------------|------------|
+| 🎲 **Simulación** | nada | ✅ | El público; aprender sin requisitos |
+| 🌐 **Navegador (WebGPU)** | nada (descarga pesos 1ª vez) | ✅ con WebGPU | Probar modelos reales sin instalar nada |
+| 🦙 **Ollama** | local | ❌ (es local) | Lo mejor al descargar el repo |
+| 🔌 **OpenAI-compatible** | según servidor | depende | LM Studio, llama.cpp, vLLM, Groq, OpenAI… |
+
+Las integraciones reales están vivas en el **Módulo 7 (sampling)** —genera con un modelo real a distintas temperaturas— y en el **Módulo 11 (RAG)** —la respuesta se genera de verdad condicionada a los documentos recuperados—. Si falla la conexión, cae con elegancia a la simulación.
+
+### 🦙 Ollama (recomendado para uso local)
+
+```bash
+# 1. Instala Ollama: https://ollama.com
+# 2. Descarga un modelo pequeño (2–4B):
+ollama pull llama3.2:3b      # o: qwen2.5:3b, gemma2:2b, phi3.5
+
+# 3. Si sirves la app desde otro puerto (localhost:8000), abre CORS:
+OLLAMA_ORIGINS='*' ollama serve
+```
+En el panel: proveedor **Ollama** → *Probar y listar modelos* → elige el modelo → *Listo*.
+
+### 🌐 En el navegador (WebLLM / WebGPU)
+
+Sin instalar nada, incluso en la versión publicada. Requiere **Chrome o Edge recientes** (WebGPU). El motor [`@mlc-ai/web-llm`](https://github.com/mlc-ai/web-llm) se importa dinámicamente desde CDN **solo si eliges este modo** (el core sigue siendo cero-dependencias). La primera generación descarga los pesos (1–3 GB) y se cachean. Modelos sugeridos: Llama 3.2 1B/3B, Qwen 2.5 3B, Gemma 2 2B, Phi 3.5 mini.
+
+### 🔌 OpenAI-compatible (LM Studio, llama.cpp, vLLM, cloud)
+
+Proveedor **OpenAI-compatible** → URL base (p. ej. `http://localhost:1234/v1` para LM Studio) + API key opcional → *Listar modelos* → *Listo*. Sirve para cualquier servidor que hable el formato `/chat/completions` de OpenAI, local o en la nube.
+
+> **Nota de seguridad:** la API key se guarda en `localStorage` de tu navegador y se envía directo al endpoint que configures. Para servidores locales no hace falta key. No pongas claves de producción en un despliegue público compartido.
 
 ---
 
@@ -62,7 +110,9 @@ llm-learning-lab/
     │   ├── state.js        # Estado + persistencia localStorage: progreso, quizzes, badges
     │   ├── glossary.js     # term() — términos con popover de definición contextual
     │   ├── components.js   # Componentes reutilizables: panel, dual, slider, toggle, quiz, stepper…
-    │   └── viz.js          # Matemáticas de juguete (softmax, dot, cosine) + heatMatrix + canvas DPR
+    │   ├── viz.js          # Matemáticas de juguete (softmax, dot, cosine) + heatMatrix + canvas DPR
+    │   ├── llm.js          # Capa universal de proveedores: toy | webllm | ollama | openai (1 interfaz chat())
+    │   └── connect.js      # Modal "Conectar un modelo": elegir backend, test, chat de prueba
     └── modules/
         ├── index.js        # Registro de módulos: orden, identidad visual (acento), agrupación
         └── m00…m14*.js     # Un archivo por módulo, cada uno exporta { icon, title, lede, render() }

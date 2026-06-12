@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "skills": {
+    "data-visualization": {
+      "source": "anthropics/knowledge-work-plugins",
+      "sourceType": "github",
+      "skillPath": "data/skills/data-visualization/SKILL.md",
+      "computedHash": "64055493de5ff4afed716cc871018cf6e020338b76d3e7ed5c2985707cb43cec"
+    },
+    "frontend-design": {
+      "source": "anthropics/claude-code",
+      "sourceType": "github",
+      "skillPath": "plugins/frontend-design/skills/frontend-design/SKILL.md",
+      "computedHash": "e8118284a6365753790d44bb2758a6032b3af27fa84696428d9233f2be0f4e78"
+    },
+    "publish-readme": {
+      "source": "ElioUcan/better-readmes",
+      "sourceType": "github",
+      "skillPath": "publish-readme/SKILL.md",
+      "computedHash": "ad9f9e2c3ab1330d98f3e0c4d47834a36b412db49cbd81b317766a1005231fab"
+    },
+    "qa-expert": {
+      "source": "daymade/claude-code-skills",
+      "sourceType": "github",
+      "skillPath": "qa-expert/SKILL.md",
+      "computedHash": "cb6fafeb55b7e3eeabb69568ca8b80c6ba828c66eeffb3bbcc301029117349d4"
+    },
+    "write-readme": {
+      "source": "ElioUcan/better-readmes",
+      "sourceType": "github",
+      "skillPath": "write-readme/SKILL.md",
+      "computedHash": "a61000a8254d07f7991cf3ccaa12ae6b7e78c65d25d893d34a22ee8fb89cba4c"
+    }
+  }
+}

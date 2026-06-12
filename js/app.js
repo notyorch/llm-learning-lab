@@ -4,6 +4,8 @@
 import { h, clear } from './lib/dom.js';
 import * as state from './lib/state.js';
 import { toast, announceBadges } from './lib/components.js';
+import * as llm from './lib/llm.js';
+import { openConnect } from './lib/connect.js';
 import { MODULES, GROUPS } from './modules/index.js';
 
 const sidebar = document.getElementById('sidebar');
@@ -77,6 +79,10 @@ function renderTopbar() {
       h('span', { class: 'sep' }, '›'),
       h('span', { class: 'here' }, m ? m.title : '')),
     h('div', { class: 'global-progress' },
+      h('button', {
+        class: 'connect-btn', title: 'Conectar un modelo real (Ollama, navegador, OpenAI-compatible)',
+        onclick: openConnect,
+      }, h('span', { class: 'connect-dot', style: { background: llm.statusDot() } }), llm.statusLabel()),
       h('div', { class: 'badge-tray' },
         state.BADGES.map(b => h('span', {
           class: `badge-pill ${state.earnedBadges().includes(b.id) ? 'earned' : ''}`,
@@ -121,4 +127,5 @@ function route() {
 
 window.addEventListener('hashchange', route);
 state.subscribe(() => renderTopbar());
+llm.subscribe(() => renderTopbar());
 route();

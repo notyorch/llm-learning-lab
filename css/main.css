@@ -482,6 +482,71 @@ details.tech .tech-body { padding: 0 16px 14px; font-size: 13px; color: #b9c3d6;
   html { scroll-behavior: auto; }
 }
 
+/* ---------- Botón de conexión (topbar) ---------- */
+.connect-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel-2); color: var(--text);
+  font: 600 12px var(--font); padding: 6px 12px; cursor: pointer;
+  transition: border-color .15s, transform .1s; white-space: nowrap;
+}
+.connect-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+.connect-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 7px currentColor; }
+
+/* ---------- Modal de conexión ---------- */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(5, 7, 11, .72); backdrop-filter: blur(5px);
+  display: grid; place-items: center; padding: 20px;
+  animation: fadeUp .2s ease;
+}
+.modal-card {
+  width: min(620px, 100%); max-height: 90vh; overflow-y: auto;
+  background: linear-gradient(180deg, var(--panel), var(--bg2));
+  border: 1px solid var(--line); border-radius: 16px;
+  padding: 22px 24px 18px; box-shadow: var(--shadow);
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; }
+.modal-head h3 { margin: 0; font-size: 18px; }
+.modal-x { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+.modal-x:hover { color: var(--text); background: var(--panel-2); }
+.modal-sub { color: var(--muted); font-size: 13px; margin: 6px 0 16px; }
+
+.provider-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+.provider-card {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  border: 1px solid var(--line-soft); border-radius: 11px; background: var(--bg2);
+  padding: 12px 6px; cursor: pointer; transition: all .15s; text-align: center; color: var(--text);
+}
+.provider-card:hover { border-color: var(--accent); }
+.provider-card.active { border-color: var(--accent); background: var(--accent-soft); }
+.provider-card .pc-icon { font-size: 22px; }
+.provider-card b { font-size: 12.5px; }
+.provider-card small { font-size: 10px; color: var(--muted); line-height: 1.2; }
+
+.connect-note { font-size: 13px; color: #c6cfdf; background: var(--bg2); border: 1px solid var(--line-soft); border-radius: 9px; padding: 11px 14px; }
+.connect-note code, .connect-suggest code { font-family: var(--mono); font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--accent); }
+.connect-warn { font-size: 12.5px; color: var(--warn); background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.3); border-radius: 9px; padding: 10px 13px; margin: 10px 0; }
+.connect-field { display: block; margin: 12px 0; }
+.connect-field > span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+.connect-field small { display: block; font-size: 11px; color: var(--faint); margin-top: 4px; }
+.connect-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.connect-row .lab-input { flex: 1; min-width: 160px; }
+.connect-suggest { font-size: 11.5px; color: var(--muted); margin: 8px 0; }
+.connect-statusline { font-size: 12.5px; padding: 9px 12px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); margin: 8px 0; }
+.connect-statusline.ok { color: var(--good); border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08); }
+.connect-test { margin: 8px 0; }
+.connect-test-out { margin-top: 8px; font-size: 13px; min-height: 44px; padding: 11px 13px; background: var(--bg2); border: 1px solid var(--line-soft); border-radius: 9px; white-space: pre-wrap; color: #d8e0ee; }
+.connect-save { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.connect-current { font-size: 12.5px; color: var(--muted); }
+
+/* ---------- Bloque "modo real" en módulos ---------- */
+.live-box { border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); padding: 14px 16px; margin: 12px 0; }
+.live-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.live-out { font-size: 13px; white-space: pre-wrap; min-height: 40px; padding: 11px 13px; background: var(--bg2); border: 1px solid var(--line-soft); border-radius: 8px; color: #d8e0ee; margin-top: 8px; }
+
+@media (max-width: 560px) { .provider-grid { grid-template-columns: 1fr 1fr; } }
+
 /* foco visible para accesibilidad */
 button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;

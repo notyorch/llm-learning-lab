@@ -3,6 +3,8 @@
 import { h, fmt } from '../lib/dom.js';
 import { panel, dual, hero, insight, quiz, recap, checkpoint, simplified, formula, btn } from '../lib/components.js';
 import { term } from '../lib/glossary.js';
+import * as llm from '../lib/llm.js';
+import { openConnect } from '../lib/connect.js';
 
 /* Mini "knowledge base" de una empresa ficticia + retrieval por solapamiento de palabras */
 const DOCS = [
@@ -112,12 +114,53 @@ export default {
       await wait(500);
 
       ragVisual.querySelector('#n-g').classList.add('active');
+
+      if (llm.isLive()) {
+        // Generación REAL: el modelo conectado responde condicionado a los docs recuperados.
+        const out = h('div', { class: 'live-out' }, '⏳ generando con ' + llm.statusLabel() + '…');
+        stage.answer.replaceChildren(
+          h('div', { class: 'mini-card', style: { borderColor: 'var(--accent)' } },
+            h('h4', {}, '🤖 Respuesta (modelo real)'), out));
+        const context = docs.map(d => `[${d.id}] ${d.title}: ${d.text}`).join('\n');
+        const messages = [
+          { role: 'system', content: 'Eres un asistente de soporte. Responde ÚNICAMENTE con la información del CONTEXTO. Cita la fuente entre corchetes, p. ej. [D1]. Si la respuesta no está en el contexto, di claramente que no tienes esa información. Sé breve.' },
+          { role: 'user', content: `CONTEXTO:\n${context}\n\nPREGUNTA: ${query}` },
+        ];
+        out.textContent = '';
+        try {
+          await llm.chat({
+            messages, temperature: 0.2, max_tokens: 220,
+            onToken: t => { out.textContent += t; },
+            onProgress: p => { if (!out.textContent) out.textContent = `⏳ ${p.text || 'cargando modelo'} ${p.progress ? Math.round(p.progress * 100) + '%' : ''}`; },
+          });
+          if (!out.textContent.trim()) out.textContent = '(respuesta vacía)';
+        } catch (e) {
+          out.textContent = '❌ ' + e.message + '  — cae a modo simulación.';
+          const ans = answerFrom(docs, query);
+          stage.answer.append(h('p', { style: { fontSize: '12.5px', color: 'var(--muted)', marginTop: '8px' } }, '🎲 Simulación: ' + ans.text));
+        }
+        return;
+      }
+
       const ans = answerFrom(docs, query);
       stage.answer.replaceChildren(
         h('div', { class: 'mini-card', style: { borderColor: ans.cite ? 'var(--good)' : 'var(--warn)' } },
           h('h4', {}, '🤖 Respuesta'), h('p', {}, ans.text)));
     }
     const wait = ms => new Promise(r => setTimeout(r, ms));
+
+    function liveBanner() {
+      const box = h('div', { class: 'live-box' });
+      const paint = () => box.replaceChildren(llm.isLive()
+        ? h('div', {}, h('div', { class: 'live-tag' }, '🟢 Modo real activo'),
+            h('p', { style: { margin: 0, fontSize: '13px' } }, 'La etapa de generación usa ', h('b', {}, llm.statusLabel()), '. Los documentos recuperados se inyectan como contexto real. Ejecuta una consulta y verás al modelo responder y citar.'))
+        : h('div', {}, h('div', { class: 'live-tag' }, '🔌 Conecta un modelo para RAG real'),
+            h('p', { style: { margin: '0 0 8px', fontSize: '13px' } }, 'Ahora la respuesta es una plantilla. Conecta Ollama, un modelo en el navegador (WebGPU) o un endpoint OpenAI-compatible y la generación será real, condicionada a los documentos recuperados.'),
+            btn('🔌 Conectar un modelo', openConnect, 'small primary')));
+      paint();
+      llm.subscribe(paint);
+      return box;
+    }
 
     root.append(panel({
       icon: '🔧', title: 'Laboratorio: pipeline RAG de un chatbot empresarial',
@@ -128,6 +171,7 @@ export default {
       h('div', { class: 'ctl-row' }, queryInput, btn('▶ Ejecutar RAG', runRag, 'primary')),
       h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' } },
         QUERIES.map(q => btn(q, () => { queryInput.value = q; runRag(); }, 'small'))),
+      liveBanner(),
       h('div', { class: 'grid-3' },
         h('div', {}, h('h4', { style: { fontSize: '12px', color: 'var(--muted)', marginBottom: '6px' } }, '1 · RETRIEVAL'), stage.retrieval),
         h('div', {}, h('h4', { style: { fontSize: '12px', color: 'var(--muted)', marginBottom: '6px' } }, '2 · CONTEXTO'), stage.context),

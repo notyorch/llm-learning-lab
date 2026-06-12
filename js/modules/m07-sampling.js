@@ -4,6 +4,8 @@ import { h, fmt } from '../lib/dom.js';
 import { panel, dual, hero, insight, quiz, recap, checkpoint, simplified, slider, toggle, formula, btn, predict, probBars } from '../lib/components.js';
 import { term } from '../lib/glossary.js';
 import { softmax } from '../lib/viz.js';
+import * as llm from '../lib/llm.js';
+import { openConnect } from '../lib/connect.js';
 
 /* Mini-LM de juguete: distribuciones de siguiente token por contexto. */
 const LM = {
@@ -191,6 +193,47 @@ export default {
         h('h4', {}, 'Bug de producción clásico'),
         h('p', {}, 'Un equipo lanza un extractor de JSON con temperature=1.0 (el default de la API). Funciona en demo… y en producción 1 de cada 40 respuestas trae claves inventadas. El fix de una línea: T=0 (o casi). Conocer estos mandos ES trabajo de AI Engineer.'));
     }
+
+    /* --- Modo real: mismo prompt, dos temperaturas, con un modelo de verdad --- */
+    const liveBox = h('div', {});
+    function renderLive() {
+      liveBox.replaceChildren();
+      if (!llm.isLive()) {
+        liveBox.append(
+          h('div', { class: 'live-tag' }, '🔌 Pruébalo con un modelo real'),
+          h('p', { style: { fontSize: '13px', marginTop: 0 } }, 'El playground de arriba usa un mini-LM de juguete. Conecta un modelo real (Ollama, navegador con WebGPU, o endpoint OpenAI-compatible) y observa cómo la MISMA temperatura cambia la salida de un modelo de verdad.'),
+          btn('🔌 Conectar un modelo', openConnect, 'small primary'));
+        return;
+      }
+      const promptInput = h('input', { type: 'text', class: 'lab-input', value: 'Escribe el comienzo de un cuento sobre un robot que aprende a pintar.' });
+      const colA = h('div', { class: 'live-out' }, '—');
+      const colB = h('div', { class: 'live-out' }, '—');
+      async function gen(out, temperature) {
+        out.textContent = '';
+        try {
+          await llm.chat({
+            messages: [{ role: 'user', content: promptInput.value }],
+            temperature, top_p: 0.95, max_tokens: 160,
+            onToken: t => { out.textContent += t; },
+            onProgress: p => { if (!out.textContent) out.textContent = `⏳ ${p.text || 'cargando'} ${p.progress ? Math.round(p.progress * 100) + '%' : ''}`; },
+          });
+        } catch (e) { out.textContent = '❌ ' + e.message; }
+      }
+      liveBox.append(
+        h('div', { class: 'live-tag' }, '🟢 Modo real · ', llm.statusLabel()),
+        h('div', { class: 'connect-row' }, promptInput,
+          btn('▶ Generar a T=0.2 y T=1.2', () => { gen(colA, 0.2); gen(colB, 1.2); }, 'small primary')),
+        h('div', { class: 'grid-2' },
+          h('div', {}, h('h4', { style: { fontSize: '12.5px', color: 'var(--muted)', margin: '0 0 4px' } }, '🧊 T=0.2 (preciso/repetitivo)'), colA),
+          h('div', {}, h('h4', { style: { fontSize: '12.5px', color: 'var(--muted)', margin: '0 0 4px' } }, '🔥 T=1.2 (diverso/creativo)'), colB)),
+        h('p', { class: 'stage-hint', style: { textAlign: 'left', marginTop: '8px' } }, 'Ejecuta varias veces: la columna fría apenas varía; la caliente cambia cada vez. Esto es exactamente lo que ajustarás en producción.'));
+    }
+    renderLive();
+    llm.subscribe(renderLive);
+    root.append(panel({
+      icon: '🔌', title: 'Sampling con un modelo real (opcional)',
+      sub: 'Lleva la intuición de temperatura/top-p a un modelo de verdad, local o en el navegador.',
+    }, liveBox));
 
     root.append(quiz(this.id, [
       {
